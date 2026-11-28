@@ -35,15 +35,7 @@ module.exports = async function handler(req, res) {
     return sendError(res, 400, err.message || 'Invalid JSON body');
   }
 
-  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
-  if (!prompt || prompt.length < 5 || prompt.length > 2000) {
-    return sendError(
-      res,
-      400,
-      'Prompt must be between 5 and 2000 characters.'
-    );
-  }
-
+  const action = body.action === 'update' || body.action === 'verify' ? body.action : 'generate';
   const rawLanguage = body.language || 'python';
   const language = normalizeLanguage(rawLanguage);
   if (!language) {
@@ -54,20 +46,58 @@ module.exports = async function handler(req, res) {
     );
   }
 
+  const existingCode = typeof body.existing_code === 'string'
+    ? body.existing_code
+    : (typeof body.code === 'string' ? body.code : '');
+
+  let prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt && typeof body.update_prompt === 'string') {
+    prompt = body.update_prompt.trim();
+  }
+
+  // Action-specific validations
+  if (action === 'verify') {
+    if (!existingCode || existingCode.trim().length < 3) {
+      return sendError(res, 400, 'Code to verify must be provided and contain at least 3 characters.');
+    }
+  } else if (action === 'update') {
+    if (!existingCode || existingCode.trim().length < 3) {
+      return sendError(res, 400, 'Existing code to update must be provided.');
+    }
+    if (!prompt || prompt.length < 3 || prompt.length > 2000) {
+      return sendError(res, 400, 'Update instructions must be between 3 and 2000 characters.');
+    }
+  } else {
+    // action === 'generate'
+    if (!prompt || prompt.length < 5 || prompt.length > 2000) {
+      return sendError(res, 400, 'Prompt must be between 5 and 2000 characters.');
+    }
+  }
+
   try {
-    const result = await generateCodeWithGemini(prompt, language);
+    const result = await generateCodeWithGemini({
+      prompt,
+      language,
+      action,
+      existingCode,
+    });
+
     return sendJson(res, 200, {
       code: result.code,
       explanation: result.explanation,
+      feedback: result.feedback || null,
+      is_valid: result.is_valid !== undefined ? result.is_valid : true,
+      status: result.status || 'verified',
       dependencies: result.dependencies,
       language,
+      action,
       model: result.model,
     });
   } catch (err) {
     const statusCode = err.status || 500;
     const msg = statusCode === 429
-      ? 'Gemini API limit reached. Try again in a minute.'
-      : err.message || 'Error generating code.';
+      ? 'API rate limit reached. Try again in a minute.'
+      : err.message || 'Error processing code request.';
     return sendError(res, statusCode, msg);
   }
 };

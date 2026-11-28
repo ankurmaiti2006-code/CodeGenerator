@@ -51,7 +51,7 @@ async function runTests() {
     if (data.status !== 'ok') throw new Error(`Invalid response structure: ${JSON.stringify(data)}`);
   });
 
-  // 2. Input validation: prompt too short (< 5 chars)
+  // 2. Input validation: prompt too short (< 5 chars) for generate
   await assertTest('POST /api/generate with prompt < 5 chars returns 400', async () => {
     const res = await fetch(`http://${HOST}:${PORT}/api/generate`, {
       method: 'POST',
@@ -67,6 +67,30 @@ async function runTests() {
   await assertTest('GET /api/generate returns 405 Method Not Allowed', async () => {
     const res = await fetch(`http://${HOST}:${PORT}/api/generate`);
     if (res.status !== 405) throw new Error(`Expected 405, got ${res.status}`);
+  });
+
+  // 4. Update action validation: missing existing_code returns 400
+  await assertTest('POST /api/generate with action=update and missing existing_code returns 400', async () => {
+    const res = await fetch(`http://${HOST}:${PORT}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update', prompt: 'Add error handling', language: 'python' }),
+    });
+    if (res.status !== 400) throw new Error(`Expected 400, got ${res.status}`);
+    const data = await res.json();
+    if (!data.error) throw new Error('Expected error object');
+  });
+
+  // 5. Verify action validation: missing code returns 400
+  await assertTest('POST /api/generate with action=verify and missing code returns 400', async () => {
+    const res = await fetch(`http://${HOST}:${PORT}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify', existing_code: '', language: 'python' }),
+    });
+    if (res.status !== 400) throw new Error(`Expected 400, got ${res.status}`);
+    const data = await res.json();
+    if (!data.error) throw new Error('Expected error object');
   });
 
   console.log('----------------------------------------------------');

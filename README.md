@@ -1,6 +1,6 @@
 # CodeGenerator ⚡
 
-A clean, modern web application that turns natural language English prompts into production-quality code using ultra-fast AI.
+A clean, modern web application that turns natural language English prompts into production-quality code, allows in-place editing, separate refinement prompts on existing code, and one-click AI code verification with feedback.
 
 ---
 
@@ -33,7 +33,14 @@ Open your browser and navigate to:
 ## 🛠️ Features
 
 - **Multi-Language Generation**: Python (default), JavaScript, TypeScript, Java, C++, C, SQL, and Go.
-- **Production-Ready Code**: Generates clean code with error handling, comments, and structure.
+- **In-Place Code Editing**: Click "Edit code" or click directly inside the editor to edit code manually with synchronized line numbers and tab indentation support.
+- **Verify Code Action & Feedback**:
+  - Whenever code is edited manually, an animated **Verify Code** button appears in the title bar.
+  - Clicking **Verify Code** prompts the AI to audit the code for syntax validity, runtime bugs, security risks, and edge cases.
+  - The AI fixes any detected issues and renders a dedicated **Code Verification & Quality Feedback** card with its findings.
+- **Refine & Update Available Code**:
+  - Once code is available, a dedicated update panel activates with quick-action chips (e.g. *Add Error Handling*, *Optimize Performance*, *Make Asynchronous*, *Add Unit Tests*).
+  - Users can enter a separate prompt to modify and extend the existing code without starting from scratch.
 - **Dependencies & Install Command**: Displays external libraries needed with a one-click copy install command (`pip install ...`, `npm install ...`, etc.).
 - **Code Editor Panel**: Syntax highlighting, line numbers, one-click copy to clipboard, and file download.
 - **Light & Dark Theme**: Sleek indigo & navy aesthetic with auto-detection and manual toggle.
